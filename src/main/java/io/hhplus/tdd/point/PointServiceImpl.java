@@ -77,7 +77,7 @@ public class PointServiceImpl implements PointService {
             }
 
             // point Table에 데이터 넣기
-            UserPoint userPoint = userPointTable.insertOrUpdate(userId,amount);
+            UserPoint userPoint = userPointTable.insertOrUpdate(userId,point);
 
             //이력 테이블에 데이터 넣기
             PointHistory pointHistory = pointHistoryTable.insert(userId,amount,TransactionType.CHARGE,System.currentTimeMillis());
@@ -102,7 +102,6 @@ public class PointServiceImpl implements PointService {
             useValidateCheck(amount);
             
             //현재 잔고 내에서 사용가능한지 확인필요
-
             //현재 잔고액 가져오기
             UserPoint currentPoint = userPointTable.selectById(userId);
 
@@ -111,8 +110,9 @@ public class PointServiceImpl implements PointService {
                         String.format("포인트가 부족합니다 현재 포인트 :  %d",currentPoint.point()));
             }
 
-            
-            UserPoint userPoint = userPointTable.insertOrUpdate(userId,amount);
+            //현재 액으로 수정
+            long point = currentPoint.point() - amount;
+            UserPoint userPoint = userPointTable.insertOrUpdate(userId,point);
 
             //이력 테이블에 데이터 넣기
             PointHistory pointHistory = pointHistoryTable.insert(userId,amount,TransactionType.USE,System.currentTimeMillis());
