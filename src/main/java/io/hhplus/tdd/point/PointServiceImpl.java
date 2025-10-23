@@ -72,7 +72,7 @@ public class PointServiceImpl implements PointService {
 
             //최대 보유가능한 금액 확인
             long point = currentPoint.point() + amount;
-            if(point < MAX_POINT_BALANCE){
+            if(point > MAX_POINT_BALANCE){
                 throw new IllegalArgumentException(String.format("최대 보유가능한 포인트는 %d원 입니다.", MAX_POINT_BALANCE));
             }
 
