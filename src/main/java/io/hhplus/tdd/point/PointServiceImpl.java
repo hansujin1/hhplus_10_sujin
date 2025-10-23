@@ -6,6 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
 
 @Slf4j
 @Service
@@ -21,9 +25,20 @@ public class PointServiceImpl implements PointService {
     private static final long MAX_USE_AMOUNT = 100_000L;      // 1회 최대 사용 금액
     private static final long MIN_USE_AMOUNT = 500L;      // 1회 최소 사용 금액
 
+    private final Map<Long, Lock> userLocks = new ConcurrentHashMap<>();
+
     public PointServiceImpl(UserPointTable userPointTable, PointHistoryTable pointHistoryTable) {
         this.userPointTable = userPointTable;
         this.pointHistoryTable = pointHistoryTable;
+    }
+
+    /**
+     * 사용자별 Lock 획득
+     * - 각 사용자마다 독립적인 Lock을 사용하여 동시성 제어
+     * - computeIfAbsent를 사용하여 Thread-safe하게 Lock 생성
+     */
+    private Lock getUserLock(long userId) {
+        return userLocks.computeIfAbsent(userId, id -> new ReentrantLock(true));
     }
 
     /**
@@ -58,6 +73,8 @@ public class PointServiceImpl implements PointService {
      */
     @Override
     public UserPoint chargePoint(long userId, long amount) {
+        Lock lock = getUserLock(userId);
+        lock.lock();
         try{
             //정책
             //최소 충전가능한 금액 - 500
@@ -86,6 +103,8 @@ public class PointServiceImpl implements PointService {
 
         }catch (Exception e){
             throw new RuntimeException(e.getMessage());
+        }finally {
+            lock.unlock(); // 반드시 해제!
         }
     }
 
@@ -97,6 +116,8 @@ public class PointServiceImpl implements PointService {
      */
     @Override
     public UserPoint usePoint(long userId, long amount) {
+        Lock lock = getUserLock(userId);
+        lock.lock();
         try{
             //사용 금액 validate
             useValidateCheck(amount);
@@ -121,6 +142,8 @@ public class PointServiceImpl implements PointService {
             
         }catch (Exception e){
             throw new RuntimeException(e.getMessage());
+        }finally {
+            lock.unlock(); // 반드시 해제!
         }
     }
 
